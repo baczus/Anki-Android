@@ -25,11 +25,13 @@ import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
 import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.os.Message
 import android.os.Parcelable
+import android.view.WindowManager
 import android.text.SpannableString
 import android.text.style.UnderlineSpan
 import android.view.KeyEvent
@@ -74,7 +76,9 @@ import com.ichi2.anki.common.time.TimeManager
 import com.ichi2.anki.libanki.Card
 import com.ichi2.anki.libanki.CardId
 import com.ichi2.anki.libanki.Collection
+import com.ichi2.anki.libanki.DeckId
 import com.ichi2.anki.libanki.QueueType
+import com.ichi2.anki.libanki.sched.DeckNode
 import com.ichi2.anki.libanki.redoAvailable
 import com.ichi2.anki.libanki.redoLabel
 import com.ichi2.anki.libanki.sched.Counts
@@ -230,7 +234,25 @@ open class Reviewer :
         if (showedActivityFailedScreen(savedInstanceState)) {
             return
         }
+
+        val showOnLockScreen = intent.getBooleanExtra(AUTO_RUN_REVIEWER, false)
+        if (showOnLockScreen) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
+                setShowWhenLocked(true)
+                setTurnScreenOn(true)
+            }
+        }
+
         super.onCreate(savedInstanceState)
+
+        if (showOnLockScreen && Build.VERSION.SDK_INT < Build.VERSION_CODES.O_MR1) {
+            @Suppress("DEPRECATION")
+            window.addFlags(
+                WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED
+                    or WindowManager.LayoutParams.FLAG_ALLOW_LOCK_WHILE_SCREEN_ON,
+            )
+        }
+
         if (!ensureStoragePermissions()) {
             return
         }
@@ -363,6 +385,23 @@ open class Reviewer :
         getColUnsafe.decks.select(did)
     }
 
+    private fun selectDeckWithCardsToStudy() {
+        val nodes = getColUnsafe.sched.deckDueTree()
+        var did = getColUnsafe.decks.selected()
+        for (node in nodes) {
+            if (did == node.did && node.hasCardsReadyToStudy()) {
+                return
+            }
+        }
+        for (node in nodes) {
+            if (node.hasCardsReadyToStudy()) {
+                did = node.did
+                break
+            }
+        }
+        getColUnsafe.decks.select(did)
+    }
+
     override fun getContentViewAttr(fullscreenMode: FullScreenMode): Int =
         when (fullscreenMode) {
             FullScreenMode.BUTTONS_ONLY -> R.layout.activity_reviewer_fullscreen
@@ -377,6 +416,10 @@ open class Reviewer :
         if (Intent.ACTION_VIEW == intent.action) {
             Timber.d("onCreate() :: received Intent with action = %s", intent.action)
             selectDeckFromExtra()
+        }
+        if (intent.getBooleanExtra(AUTO_RUN_REVIEWER, false)) {
+            Timber.d("onCreate() :: AUTO_RUN_REVIEWER intent received")
+            selectDeckWithCardsToStudy()
         }
         // Load the first card and start reviewing. Uses the answer card
         // task to load a card, but since we send null
@@ -1804,6 +1847,8 @@ open class Reviewer :
          * Bundle key for the deck id to review.
          */
         const val EXTRA_DECK_ID = "deckId"
+
+        const val AUTO_RUN_REVIEWER = "AUTO_RUN_REVIEWER"
 
         private const val KEY_PREVIOUS_CARD_ID = "key_previous_card_id"
 

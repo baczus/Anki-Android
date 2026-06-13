@@ -466,6 +466,10 @@ this formatter is used if the bind only applies to the answer">A: %s</string>
     <string name="flip_and_answer" maxLength="41" comment="Configuration of the 'Answer' commands to answer the card if on the answer side, and flip it if on the question side"
         >Flip and answer</string>
 
+    <!-- Auto run reviewer -->
+    <string name="auto_run_reviewer_title" maxLength="41">Run reviewer when device wakes up</string>
+    <string name="auto_run_reviewer_summary">Reviewer will be launched automatically when device wakes up</string>
+
     <!--Keyboard shortcuts dialog-->
     <string name="open_settings" comment="Description of the shortcut that opens the app settings">Open settings</string>
     <string name="related_settings_title" comment="Title of the section for related settings">Related settings</string>

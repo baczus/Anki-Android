@@ -25,12 +25,14 @@
 
 package com.ichi2.anki
 
+import android.app.ActivityManager
 import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
 import android.content.res.Configuration
 import android.database.SQLException
 import android.graphics.PixelFormat
+import android.os.Build
 import android.os.Bundle
 import android.text.util.Linkify
 import android.view.KeyEvent
@@ -154,6 +156,7 @@ import com.ichi2.anki.preferences.sharedPrefs
 import com.ichi2.anki.receiver.SdCardReceiver
 import com.ichi2.anki.reviewreminders.ReviewRemindersDatabase
 import com.ichi2.anki.servicelayer.ScopedStorageService
+import com.ichi2.anki.services.reviewer.AutoRunReviewerService
 import com.ichi2.anki.settings.Prefs
 import com.ichi2.anki.snackbar.BaseSnackbarBuilderProvider
 import com.ichi2.anki.snackbar.SnackbarBuilder
@@ -588,6 +591,17 @@ open class DeckPicker :
         )
 
         setupFlows()
+
+        if (sharedPrefs().getBoolean(getString(R.string.auto_run_reviewer_key), false) &&
+            !isServiceRunningInForeground(this, AutoRunReviewerService::class.java)
+        ) {
+            val serviceIntent = Intent(this, AutoRunReviewerService::class.java)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                startForegroundService(serviceIntent)
+            } else {
+                startService(serviceIntent)
+            }
+        }
     }
 
     override fun setupBackPressedCallbacks() {
@@ -2205,6 +2219,20 @@ open class DeckPicker :
             if (autoSync) {
                 putExtra(INTENT_SYNC_FROM_LOGIN, true)
             }
+        }
+
+        @Suppress("Deprecation")
+        fun isServiceRunningInForeground(
+            context: Context,
+            serviceClass: Class<*>,
+        ): Boolean {
+            val manager = context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
+            for (service in manager.getRunningServices(Integer.MAX_VALUE)) {
+                if (serviceClass.name == service.service.className) {
+                    return service.foreground
+                }
+            }
+            return false
         }
     }
 

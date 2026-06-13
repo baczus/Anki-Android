@@ -18,6 +18,7 @@ package com.ichi2.anki.preferences
 import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.os.Build
 import androidx.appcompat.app.AlertDialog
 import androidx.preference.EditTextPreference
 import androidx.preference.Preference
@@ -130,6 +131,21 @@ class AdvancedSettingsFragment : SettingsFragment() {
                     PackageManager.COMPONENT_ENABLED_STATE_DISABLED
                 }
             requireActivity().packageManager.setComponentEnabledSetting(providerName, state, PackageManager.DONT_KILL_APP)
+        }
+
+        // Auto run reviewer on wake
+        requirePreference<SwitchPreferenceCompat>(R.string.auto_run_reviewer_key).setOnPreferenceChangeListener { _, newValue ->
+            val serviceIntent = Intent(requireContext(), com.ichi2.anki.services.reviewer.AutoRunReviewerService::class.java)
+            if (newValue as Boolean) {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    requireContext().startForegroundService(serviceIntent)
+                } else {
+                    requireContext().startService(serviceIntent)
+                }
+            } else {
+                requireContext().stopService(serviceIntent)
+            }
+            true
         }
 
         setupNewStudyScreenSettings()

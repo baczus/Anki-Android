@@ -126,6 +126,7 @@ import com.ichi2.anki.scheduling.SetDueDateDialog
 import com.ichi2.anki.scheduling.registerOnForgetHandler
 import com.ichi2.anki.servicelayer.NoteService.isMarked
 import com.ichi2.anki.servicelayer.NoteService.toggleMark
+import com.ichi2.anki.services.reviewer.showWhenLockedIfRequested
 import com.ichi2.anki.settings.Prefs
 import com.ichi2.anki.settings.enums.DayTheme
 import com.ichi2.anki.snackbar.showSnackbar
@@ -244,6 +245,7 @@ open class Reviewer :
             return
         }
         super.onCreate(savedInstanceState)
+        showWhenLockedIfRequested(intent)
         if (!ensureStorageIsReady()) {
             return
         }
@@ -271,6 +273,11 @@ open class Reviewer :
     override fun onPause() {
         answerTimer.pause()
         super.onPause()
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        showWhenLockedIfRequested(intent)
     }
 
     override fun onResume() {

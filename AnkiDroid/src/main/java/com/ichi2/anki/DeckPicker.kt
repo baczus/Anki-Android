@@ -168,6 +168,7 @@ import com.ichi2.anki.reviewreminders.ReviewReminderScope
 import com.ichi2.anki.reviewreminders.ReviewRemindersDatabase
 import com.ichi2.anki.reviewreminders.ScheduleRemindersFragment
 import com.ichi2.anki.servicelayer.ScopedStorageService
+import com.ichi2.anki.services.reviewer.AutoRunReviewerService
 import com.ichi2.anki.settings.Prefs
 import com.ichi2.anki.settings.enums.DayTheme
 import com.ichi2.anki.shareddeck.SharedDecksActivity
@@ -638,6 +639,8 @@ open class DeckPicker :
         )
 
         setupFlows()
+
+        if (Prefs.autoRunReviewer) AutoRunReviewerService.update(this)
     }
 
     override fun setupBackPressedCallbacks() {

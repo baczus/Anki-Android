@@ -70,6 +70,7 @@ enum class NotificationChannel(
     GENERAL("General Notifications", R.string.app_name, NotificationManagerCompat.IMPORTANCE_DEFAULT),
     SYNC("Synchronization", R.string.sync_title, NotificationManagerCompat.IMPORTANCE_LOW),
     REVIEW_REMINDERS("Review Reminders", R.string.review_reminders_do_not_translate, NotificationManagerCompat.IMPORTANCE_DEFAULT),
+    AUTO_RUN_REVIEWER("auto_run_reviewer_channel", R.string.auto_run_reviewer_title, NotificationManagerCompat.IMPORTANCE_LOW),
     ;
 
     fun getName(res: Resources) = res.getString(nameId)

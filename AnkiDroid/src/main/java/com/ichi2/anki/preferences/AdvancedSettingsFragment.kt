@@ -6,9 +6,12 @@ import android.Manifest
 import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.os.Build
+import android.provider.Settings
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.core.app.ActivityCompat
+import androidx.core.net.toUri
 import androidx.preference.EditTextPreference
 import androidx.preference.Preference
 import androidx.preference.SwitchPreferenceCompat
@@ -21,6 +24,7 @@ import com.ichi2.anki.compat.CompatHelper
 import com.ichi2.anki.exception.StorageAccessException
 import com.ichi2.anki.launchCatchingTask
 import com.ichi2.anki.provider.CardContentProvider
+import com.ichi2.anki.services.reviewer.AutoRunReviewerService
 import com.ichi2.anki.settings.Prefs
 import com.ichi2.anki.snackbar.showSnackbar
 import com.ichi2.anki.startup.getDefaultAnkiDroidDirectory
@@ -56,6 +60,13 @@ class AdvancedSettingsFragment : SettingsFragment() {
                 }
                 setNegativeButton(R.string.dialog_cancel, null)
             }
+        }
+
+    private val overlayPermissionLauncher =
+        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+            if (!canOpenReviewerFromBackground()) return@registerForActivityResult
+            requirePreference<SwitchPreferenceCompat>(R.string.auto_run_reviewer_key).isChecked = true
+            AutoRunReviewerService.update(requireContext())
         }
 
     override fun initSubscreen() {
@@ -159,7 +170,36 @@ class AdvancedSettingsFragment : SettingsFragment() {
             requireActivity().packageManager.setComponentEnabledSetting(providerName, state, PackageManager.DONT_KILL_APP)
         }
 
+        requirePreference<SwitchPreferenceCompat>(R.string.auto_run_reviewer_key).apply {
+            setOnPreferenceChangeListener { _, newValue ->
+                if (newValue == true && !canOpenReviewerFromBackground()) {
+                    // veto the opt-in until the permission is granted
+                    requestOverlayPermission()
+                    return@setOnPreferenceChangeListener false
+                }
+                // the new value is persisted after this listener returns
+                view?.post { AutoRunReviewerService.update(context) }
+                true
+            }
+        }
+
         setupNewStudyScreenSettings()
+    }
+
+    /** Android 10+ blocks starting activities from the background without the overlay permission */
+    private fun canOpenReviewerFromBackground() =
+        Build.VERSION.SDK_INT < Build.VERSION_CODES.Q || Settings.canDrawOverlays(requireContext())
+
+    private fun requestOverlayPermission() {
+        AlertDialog.Builder(requireContext()).show {
+            setTitle(R.string.auto_run_reviewer_title)
+            setMessage(R.string.auto_run_reviewer_permission_message)
+            setPositiveButton(R.string.dialog_ok) { _, _ ->
+                val packageUri = "package:${requireContext().packageName}".toUri()
+                overlayPermissionLauncher.launch(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, packageUri))
+            }
+            setNegativeButton(R.string.dialog_cancel, null)
+        }
     }
 
     private fun removeUnnecessaryAdvancedPrefs() {

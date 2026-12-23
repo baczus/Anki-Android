@@ -104,7 +104,7 @@ class AutoRunReviewerService : Service() {
             NotificationCompat
                 .Builder(this, NotificationChannel.AUTO_RUN_REVIEWER.id)
                 .setSmallIcon(R.drawable.ic_star_notify)
-                .setContentTitle(getString(R.string.auto_run_reviewer_title))
+                .setContentTitle(getString(R.string.app_name))
                 .setContentIntent(PendingIntentCompat.getActivity(this, 0, openApp, 0, false))
                 .setOngoing(true)
                 .build()
